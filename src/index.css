@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* light theme */
+    --background: 210 40% 97%;
+    --foreground: 223 49% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 223 49% 10%;
+    --primary: 231 62% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 92%;
+    --secondary-foreground: 223 49% 15%;
+    --muted: 214 32% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 160 84% 32%;
+    --accent-foreground: 0 0% 100%;
+    --warning: 32 95% 44%;
+    --warning-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 25% 88%;
+    --input: 214 25% 85%;
+    --ring: 231 62% 58%;
+    --radius: 0.9rem;
+    --chart-grid: 214 25% 88%;
+  }
+  .dark {
+    --background: 223 49% 8%; /* #0B1120 */
+    --foreground: 210 40% 98%; /* #F8FAFC */
+    --card: 220 39% 13%; /* #151E30 */
+    --card-foreground: 210 40% 98%;
+    --primary: 231 87% 76%; /* #8B9CF7 */
+    --primary-foreground: 223 49% 10%;
+    --secondary: 220 33% 18%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 220 33% 16%;
+    --muted-foreground: 215 20% 65%; /* #94A3B8 */
+    --accent: 158 64% 52%; /* #34D399 */
+    --accent-foreground: 223 49% 8%;
+    --warning: 38 92% 50%; /* #F59E0B */
+    --warning-foreground: 223 49% 8%;
+    --destructive: 0 84% 65%;
+    --destructive-foreground: 223 49% 8%;
+    --border: 220 30% 21%;
+    --input: 220 30% 24%;
+    --ring: 231 87% 76%;
+    --chart-grid: 220 30% 20%;
+  }
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    background-image: radial-gradient(1200px 500px at 85% -10%, hsl(var(--primary) / 0.08), transparent 60%),
+      radial-gradient(900px 400px at -10% 110%, hsl(var(--accent) / 0.05), transparent 60%);
+    background-attachment: fixed;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+    cursor: pointer;
+  }
+  .light input[type='date']::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* recharts */
+.recharts-cartesian-grid line {
+  stroke: hsl(var(--chart-grid));
+}
+.recharts-text {
+  fill: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
