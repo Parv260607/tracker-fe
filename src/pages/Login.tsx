@@ -17,6 +17,7 @@ const schema = z.object({
   name: z.string().trim().max(80).optional(),
   email: z.string().trim().email('Enter a valid email'),
   password: z.string().min(8, 'At least 8 characters'),
+  inviteCode: z.string().trim().max(20).optional(),
 });
 type Values = z.infer<typeof schema>;
 
@@ -35,7 +36,7 @@ export default function Login() {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const res = await api.post<{ token: string; user: User }>(mode === 'login' ? '/auth/login' : '/auth/register',
-        mode === 'login' ? { email: v.email, password: v.password } : { name: v.name, email: v.email, password: v.password, timezone: tz });
+        mode === 'login' ? { email: v.email, password: v.password } : { name: v.name, email: v.email, password: v.password, timezone: tz, ...(v.inviteCode?.trim() ? { inviteCode: v.inviteCode.trim().toUpperCase() } : {}) });
       setToken(res.token);
       qc.setQueryData(ME_KEY, res.user);
       nav('/', { replace: true });
@@ -59,6 +60,9 @@ export default function Login() {
             {mode === 'register' && <Field label="Name" error={errors.name?.message}><Input autoComplete="name" {...register('name')} /></Field>}
             <Field label="Email" error={errors.email?.message}><Input type="email" autoComplete="email" {...register('email')} /></Field>
             <Field label="Password" error={errors.password?.message}><Input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...register('password')} /></Field>
+            {mode === 'register' && (
+              <Field label="Family invite code (optional)" hint="Got a code from a family member? Enter it to join their family now."><Input autoComplete="off" autoCapitalize="characters" maxLength={20} placeholder="e.g. NL67Q2FHGK" {...register('inviteCode')} /></Field>
+            )}
             <Button type="submit" className="w-full" size="lg" loading={isSubmitting}>{mode === 'login' ? 'Sign in' : 'Create account'}</Button>
           </form>
           <button className="w-full text-center text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>

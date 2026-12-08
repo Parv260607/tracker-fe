@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, History, Plus } from 'lucide-react';
+import { History, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/form';
@@ -12,7 +12,6 @@ import { api } from '@/lib/api';
 import { useAuth, useBrands } from '@/hooks/useAuth';
 import { OCCASIONS, OCCASION_LABELS, brandLabel, dayjs, fmtDate, fmtTime, money } from '@/lib/format';
 import type { Page, SmokingLog } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 export default function SmokingHistory() {
   const { tz, currency, readOnly } = useAuth();
@@ -21,7 +20,6 @@ export default function SmokingHistory() {
   const [filters, setFilters] = useState({ from: '', to: '', brandId: '', occasion: '' });
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => setPage(1), [filters, order]);
 
   const params = { page, limit: 30, ...filters, sortBy: 'smokingDateTime', order };
@@ -39,7 +37,7 @@ export default function SmokingHistory() {
 
   return (
     <div>
-      <PageHeader title="Smoking history" description="Every entry, with the purchase batches it was costed from. Entries are permanent - they cannot be edited or deleted."
+      <PageHeader title="Smoking history" description="Every entry you have logged. Entries are permanent - they cannot be edited or deleted."
         actions={readOnly ? undefined : <Button onClick={openQuickLog}><Plus className="h-4 w-4" /> Log</Button>} />
 
       <Card className="mb-4 grid grid-cols-2 gap-2 p-3 sm:gap-3 sm:p-4 lg:grid-cols-5">
@@ -74,36 +72,18 @@ export default function SmokingHistory() {
                 </header>
                 <ul className="divide-y">
                   {rows.map((l) => (
-                    <Fragment key={l._id}>
-                      <li className="flex items-center gap-1 px-3 py-3 sm:gap-3 sm:px-4">
-                        <button className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3" onClick={() => setOpen(open === l._id ? null : l._id)} aria-expanded={open === l._id} aria-label="Toggle batch details">
-                          <span className="tabular w-11 shrink-0 text-xs text-muted-foreground sm:w-12 sm:text-sm">{fmtTime(l.smokingDateTime, tz)}</span>
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl sm:h-9 sm:w-9 bg-primary/15 text-sm font-semibold text-primary">{l.quantity}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-sm font-medium leading-tight">{l.brandNameSnapshot}</span>
-                              {l.occasion && <Badge variant="muted">{OCCASION_LABELS[l.occasion]}</Badge>}
-                              {l.untrackedQuantity > 0 && <Badge variant="warning">{l.untrackedQuantity} untracked</Badge>}
-                            </span>
-                            {l.notes && <span className="block truncate text-xs text-muted-foreground">{l.notes}</span>}
-                          </span>
-                          <span className="tabular shrink-0 text-sm">{money(l.totalCost, currency, { decimals: true })}</span>
-                          <ChevronDown className={cn('hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform sm:block', open === l._id && 'rotate-180')} />
-                        </button>
-                      </li>
-                      {open === l._id && (
-                        <li className="bg-muted/30 px-4 py-3 text-xs animate-fade-in">
-                          <p className="mb-2 font-medium">Batch allocation (FIFO)</p>
-                          {l.batchAllocations.map((a, i) => (
-                            <p key={i} className="tabular flex justify-between gap-3 py-0.5 text-muted-foreground">
-                              <span>{a.purchaseId ? `${a.quantity} × ${money(Math.round(a.unitCost), currency, { decimals: true })}` : `${a.quantity} untracked (no purchase batch)`}</span>
-                              <span>{money(a.totalCost, currency, { decimals: true })}</span>
-                            </p>
-                          ))}
-                          {(l.mood || l.location) && <p className="mt-2 text-muted-foreground">{[l.mood && `Mood: ${l.mood}`, l.location && `Location: ${l.location}`].filter(Boolean).join(' · ')}</p>}
-                        </li>
-                      )}
-                    </Fragment>
+                    <li key={l._id} className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
+                      <span className="tabular w-11 shrink-0 text-xs text-muted-foreground sm:w-12 sm:text-sm">{fmtTime(l.smokingDateTime, tz)}</span>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/15 text-sm font-semibold text-primary sm:h-9 sm:w-9">{l.quantity}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-medium leading-tight">{l.brandNameSnapshot}</span>
+                          {l.untrackedQuantity > 0 && <Badge variant="warning">{l.untrackedQuantity} untracked</Badge>}
+                        </span>
+                        {l.notes && <span className="block truncate text-xs text-muted-foreground">{l.notes}</span>}
+                      </span>
+                      <span className="tabular shrink-0 text-sm">{money(l.totalCost, currency, { decimals: true })}</span>
+                    </li>
                   ))}
                 </ul>
               </section>

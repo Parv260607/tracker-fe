@@ -11,7 +11,7 @@ import { Segmented } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth, useBrands, useInvalidateAll } from '@/hooks/useAuth';
 import { useDebounced } from '@/hooks/useDebounced';
-import { brandLabel, money, nowTimeKey, paiseToInput, toIso, toPaise, todayKey } from '@/lib/format';
+import { brandLabel, money, paiseToInput, toPaise } from '@/lib/format';
 import type { PurchaseTotals, PurchaseType } from '@/lib/types';
 
 const isInt = (s: string, max = 100000) => /^\d+$/.test(s) && Number(s) >= 1 && Number(s) <= max;
@@ -28,8 +28,6 @@ const schema = z
     boxesPurchased: z.string(),
     cigarettesPerBox: z.string(),
     pricePerBox: z.string(),
-    date: z.string().min(1, 'Choose a date'),
-    time: z.string().min(1, 'Choose a time'),
     vendor: z.string().trim().max(120),
     notes: z.string().trim().max(500),
   })
@@ -71,7 +69,7 @@ export function PurchaseFormDialog({ open, onOpenChange }: { open: boolean; onOp
     return {
       brandMode: 'existing', brandId: user.settings.defaultBrandId ?? '', brandName: '', productName: '', purchaseType: 'BOX',
       totalCigarettes: '10', pricePerCigarette: '', boxesPurchased: '1', cigarettesPerBox: String(user.settings.defaultCigarettesPerBox),
-      pricePerBox: '', date: todayKey(tz), time: nowTimeKey(tz), vendor: '', notes: '',
+      pricePerBox: '', vendor: '', notes: '',
     };
   }, [tz, user.settings.defaultBrandId, user.settings.defaultCigarettesPerBox]);
 
@@ -117,7 +115,6 @@ export function PurchaseFormDialog({ open, onOpenChange }: { open: boolean; onOp
       const body = {
         ...typeFields(v),
         ...(v.brandMode === 'existing' ? { brandId: v.brandId } : { brandName: v.brandName, productName: v.productName }),
-        purchaseDate: toIso(v.date, v.time, tz),
         vendor: v.vendor,
         notes: v.notes,
       };
@@ -138,10 +135,10 @@ export function PurchaseFormDialog({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent mobileFull className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add purchase</DialogTitle>
-          <DialogDescription>'Totals are calculated for you; stock increases automatically.'</DialogDescription>
+          <DialogDescription>Totals are calculated for you; stock increases automatically. The date and time are recorded when you save.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit((v) => save.mutate(v))} className="grid grid-cols-2 gap-3" noValidate>
           <div className="col-span-2 flex items-end gap-2">
@@ -185,8 +182,6 @@ export function PurchaseFormDialog({ open, onOpenChange }: { open: boolean; onOp
             <div><p className="text-[11px] text-muted-foreground">Per cigarette</p><p className="tabular text-lg font-semibold">{p ? money(Math.round(p.costPerCigarette), currency, { decimals: true }) : '—'}</p></div>
           </div>
 
-          <Field label="Date" error={errors.date?.message}><Input type="date" max={todayKey(tz)} {...register('date')} /></Field>
-          <Field label="Time" error={errors.time?.message}><Input type="time" {...register('time')} /></Field>
           <Field label="Shop / vendor" className="col-span-2"><Input {...register('vendor')} placeholder="optional" /></Field>
           <Field label="Notes" className="col-span-2"><Textarea {...register('notes')} placeholder="optional" /></Field>
 

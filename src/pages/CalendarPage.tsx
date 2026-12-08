@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/misc';
-import { OCCASION_LABELS, dayjs, fmtDay, fmtMonth, fmtTime, money, num, todayKey } from '@/lib/format';
+import { dayjs, fmtDay, fmtMonth, fmtTime, money, num, todayKey } from '@/lib/format';
 import type { CalendarData, Page, SmokingLog } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +39,7 @@ function DayDialog({ date, onClose }: { date: string | null; onClose: () => void
                 <li key={e._id} className="flex items-start justify-between gap-3 p-3 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium"><span className="tabular">{fmtTime(e.smokingDateTime, tz)}</span> · {e.brandNameSnapshot}</p>
-                    <p className="text-xs text-muted-foreground">{[e.occasion ? OCCASION_LABELS[e.occasion] : null, e.location, e.mood].filter(Boolean).join(' · ') || '—'}</p>
+                    <p className="text-xs text-muted-foreground">{[e.location, e.mood].filter(Boolean).join(' · ') || '—'}</p>
                     {e.notes && <p className="mt-0.5 text-xs italic text-muted-foreground">{e.notes}</p>}
                   </div>
                   <div className="shrink-0 text-right">
