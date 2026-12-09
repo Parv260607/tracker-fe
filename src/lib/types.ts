@@ -78,6 +78,7 @@ export interface SmokingLog {
   location: string;
   notes: string;
   allowUntracked: boolean;
+  justBought?: boolean;
   untrackedQuantity: number;
   totalCost: number;
   batchAllocations: BatchAllocation[];

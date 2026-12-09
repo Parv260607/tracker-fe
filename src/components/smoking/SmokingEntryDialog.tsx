@@ -101,6 +101,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
           location,
           notes,
           allowUntracked,
+          justBought: buying,
         });
       } catch (e) {
         if (buying) {

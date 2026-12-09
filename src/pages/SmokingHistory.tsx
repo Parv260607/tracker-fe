@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { useAuth, useBrands } from '@/hooks/useAuth';
 import { OCCASIONS, OCCASION_LABELS, brandLabel, dayjs, fmtDate, fmtTime, money } from '@/lib/format';
 import type { Page, SmokingLog } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export default function SmokingHistory() {
   const { tz, currency, readOnly } = useAuth();
@@ -72,12 +73,13 @@ export default function SmokingHistory() {
                 </header>
                 <ul className="divide-y">
                   {rows.map((l) => (
-                    <li key={l._id} className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
+                    <li key={l._id} className={cn('flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4', l.justBought && 'border-l-4 border-l-accent bg-accent/10')}>
                       <span className="tabular w-11 shrink-0 text-xs text-muted-foreground sm:w-12 sm:text-sm">{fmtTime(l.smokingDateTime, tz)}</span>
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/15 text-sm font-semibold text-primary sm:h-9 sm:w-9">{l.quantity}</span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="text-sm font-medium leading-tight">{l.brandNameSnapshot}</span>
+                          {l.justBought && <Badge variant="accent">Just bought</Badge>}
                           {l.untrackedQuantity > 0 && <Badge variant="warning">{l.untrackedQuantity} untracked</Badge>}
                         </span>
                         {l.notes && <span className="block truncate text-xs text-muted-foreground">{l.notes}</span>}
