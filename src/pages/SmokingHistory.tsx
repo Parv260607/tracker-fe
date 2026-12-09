@@ -79,7 +79,6 @@ export default function SmokingHistory() {
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="text-sm font-medium leading-tight">{l.brandNameSnapshot}</span>
-                          {l.justBought && <Badge variant="accent">Just bought</Badge>}
                           {l.untrackedQuantity > 0 && <Badge variant="warning">{l.untrackedQuantity} untracked</Badge>}
                         </span>
                         {l.notes && <span className="block truncate text-xs text-muted-foreground">{l.notes}</span>}
