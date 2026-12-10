@@ -1,0 +1,30 @@
+name: Deploy web to EC2
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency: deploy-ec2
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+      - name: Sync code
+        run: |
+          rsync -az --delete --exclude '.git' --exclude 'node_modules' --exclude 'dist' --exclude '.env' --exclude '.github' \
+            ./ ec2-user@${{ secrets.EC2_HOST }}:app/frontend/
+      - name: Build and restart
+        run: |
+          ssh ec2-user@${{ secrets.EC2_HOST }} 'cd ~/app && flock /tmp/deploy.lock sudo docker compose up -d --build web && sudo docker image prune -f'
+      - name: Check site
+        run: |
+          for i in $(seq 1 15); do
+            curl -fsS -o /dev/null https://tracker.psventerprises.org && exit 0
+            sleep 4
+          done
+          echo "Site check failed"; exit 1
