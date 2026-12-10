@@ -88,22 +88,22 @@ export function AppLayout() {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></Button>
-          <h2 className="text-base font-semibold lg:hidden">{title}</h2>
-          <div className="ml-auto flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></Button>
+          <h2 className="min-w-0 truncate text-base font-semibold lg:hidden">{title}</h2>
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             {family && family.members.length > 1 && (
-              <label className="relative flex items-center">
+              <label className="relative flex min-w-0 items-center">
                 <Users className="pointer-events-none absolute left-2.5 h-4 w-4 text-muted-foreground" />
                 <select aria-label="Whose data to view" value={viewing?.id ?? ''} onChange={(e) => setViewing(e.target.value || null)}
-                  className="h-10 max-w-[9.5rem] cursor-pointer appearance-none rounded-lg border border-input bg-background/60 pl-8 pr-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[14rem] sm:pr-6">
+                  className="h-10 w-full min-w-0 max-w-[9.5rem] cursor-pointer appearance-none rounded-lg border border-input bg-background/60 pl-8 pr-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[14rem] sm:pr-6">
                   <option value="">My data</option>
                   {family.members.filter((m) => m.id !== user.id).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select>
               </label>
             )}
             {!readOnly && <Button size="lg" className="hidden h-10 shadow-lg shadow-primary/20 lg:inline-flex" onClick={openQuickLog}><Plus className="h-4 w-4" /> Quick Log</Button>}
-            <Button variant="ghost" size="icon" onClick={() => toggleTheme.mutate()} aria-label="Toggle theme">{dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</Button>
-            <Button variant="ghost" size="icon" onClick={logout} aria-label="Sign out"><LogOut className="h-[18px] w-[18px]" /></Button>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggleTheme.mutate()} aria-label="Toggle theme">{dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</Button>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={logout} aria-label="Sign out"><LogOut className="h-[18px] w-[18px]" /></Button>
           </div>
         </header>
         {viewing && (

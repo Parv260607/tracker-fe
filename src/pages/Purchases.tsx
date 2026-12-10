@@ -17,13 +17,14 @@ import type { Page, Purchase } from '@/lib/types';
 
 const TYPE_LABEL = { INDIVIDUAL: 'Individual', BOX: 'Box', MULTI_BOX: 'Multiple boxes' } as const;
 
-function Remaining({ p }: { p: Purchase }) {
-  const pctLeft = Math.round((p.remainingQuantity / p.totalCigarettes) * 100);
+function Used({ p }: { p: Purchase }) {
+  const used = p.totalCigarettes - p.remainingQuantity;
+  const pctUsed = Math.round((used / p.totalCigarettes) * 100);
   return (
     <div className="min-w-[88px]">
-      <p className="tabular text-xs">{p.remainingQuantity} / {p.totalCigarettes}</p>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pctLeft} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-accent" style={{ width: `${pctLeft}%` }} />
+      <p className="tabular text-xs">{used} / {p.totalCigarettes}<span className="md:hidden"> used</span></p>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Used" aria-valuenow={pctUsed} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full rounded-full bg-accent" style={{ width: `${pctUsed}%` }} />
       </div>
     </div>
   );
@@ -60,7 +61,7 @@ export default function Purchases() {
       <PageHeader title="Purchases" description="Every pack you buy becomes a FIFO stock batch. Entries are permanent - they cannot be edited or deleted."
         actions={readOnly ? undefined : <Button onClick={() => setForm({ open: true })}><Plus className="h-4 w-4" /> Add purchase</Button>} />
 
-      <Card className="mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <Card className="mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Search by brand…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search by brand" />
@@ -71,9 +72,9 @@ export default function Purchases() {
         <Select value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value })} aria-label="Kind">
           <option value="">Purchases &amp; adjustments</option><option value="PURCHASE">Purchases only</option><option value="ADJUSTMENT">Adjustments only</option>
         </Select>
-        <div className="flex items-center gap-2">
-          <Input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
-          <Input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
+        <div className="flex min-w-0 items-center gap-2 sm:col-span-2">
+          <Input className="min-w-0" type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
+          <Input className="min-w-0" type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
         </div>
       </Card>
 
@@ -88,7 +89,7 @@ export default function Purchases() {
                 <THead><TR>
                   <TH><button onClick={() => toggleSort('purchaseDate')}>Date <SortIcon by="purchaseDate" /></button></TH>
                   <TH>Brand</TH><TH>Type</TH><TH className="text-right">Boxes</TH><TH className="text-right">Cigarettes</TH>
-                  <TH className="text-right">Per box</TH><TH className="text-right">Per cigarette</TH><TH>Remaining</TH>
+                  <TH className="text-right">Per box</TH><TH className="text-right">Per cigarette</TH><TH>Used</TH>
                   <TH className="text-right"><button onClick={() => toggleSort('totalAmount')}>Total <SortIcon by="totalAmount" /></button></TH>
                 </TR></THead>
                 <TBody>
@@ -101,7 +102,7 @@ export default function Purchases() {
                       <TD className="tabular text-right">{p.totalCigarettes}</TD>
                       <TD className="tabular text-right">{p.pricePerBox ? money(p.pricePerBox, currency) : '—'}</TD>
                       <TD className="tabular text-right">{money(Math.round(p.costPerCigarette), currency, { decimals: true })}</TD>
-                      <TD><Remaining p={p} /></TD>
+                      <TD><Used p={p} /></TD>
                       <TD className="tabular text-right font-medium">{p.kind === 'ADJUSTMENT' && !p.totalAmount ? '—' : money(p.totalAmount, currency)}</TD>
                     </TR>
                   ))}
@@ -124,7 +125,7 @@ export default function Purchases() {
                   <p className="text-xs text-muted-foreground">
                     {p.boxesPurchased ? `${p.boxesPurchased} box${p.boxesPurchased > 1 ? 'es' : ''} · ` : ''}{p.totalCigarettes} cigarettes · {money(Math.round(p.costPerCigarette), currency, { decimals: true })} each
                   </p>
-                  <Remaining p={p} />
+                  <Used p={p} />
                 </li>
               ))}
             </ul>

@@ -79,16 +79,18 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
     mutationFn: async (allowUntracked: boolean) => {
       const at = touchedTime ? new Date(toIso(date, time, tz)) : new Date();
       let logBrandId = brandId;
+      let sourcePurchaseId: string | undefined;
       if (buying) {
         // 1) record the purchase of that one cigarette (priced at what was paid), a second earlier
         const purchase = await api.post<Purchase>('/purchases', {
-          purchaseType: 'BOX',
-          cigarettesPerBox: 1,
-          pricePerBox: toPaise(price),
+          purchaseType: 'INDIVIDUAL',
+          totalCigarettes: 1,
+          pricePerCigarette: toPaise(price),
           ...(creatingBrand ? { brandName: newBrand.trim() } : { brandId }),
           purchaseDate: new Date(at.getTime() - 1000).toISOString(),
         });
         logBrandId = purchase.brandId;
+        sourcePurchaseId = purchase._id;
       }
       // 2) log exactly one cigarette
       try {
@@ -102,6 +104,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
           notes,
           allowUntracked,
           justBought: buying,
+          sourcePurchaseId,
         });
       } catch (e) {
         if (buying) {

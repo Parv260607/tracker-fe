@@ -24,8 +24,11 @@ http.interceptors.response.use(
   (r) => r,
   (err: AxiosError) => {
     const url = err.config?.url ?? '';
-    if (err.response?.status === 401 && !url.startsWith('/auth/')) {
+    // wrong-password 401s from login/register must reach the form; any other 401 (incl. /auth/me
+    // for a deleted user or expired token) means the session is stale
+    if (err.response?.status === 401 && !/^\/auth\/(login|register)/.test(url)) {
       setToken(null);
+      setViewAs(null);
       if (!location.pathname.startsWith('/login')) location.assign('/login');
     }
     return Promise.reject(err);

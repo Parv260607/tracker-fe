@@ -1,101 +1,17 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { Boxes, CircleDollarSign, Cigarette, Info, Package, PackagePlus, ShoppingCart, TriangleAlert } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Boxes, CircleDollarSign, Cigarette, Info, Package, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Badge, Switch, Table, TBody, TD, TH, THead, TR } from '@/components/ui/misc';
 import { EmptyState, PageHeader, QueryState, StatCard, StatSkeletonGrid } from '@/components/shared/blocks';
-import { api, errorMessage } from '@/lib/api';
-import { useAuth, useBrands, useInvalidateAll } from '@/hooks/useAuth';
-import { brandLabel, fmtDate, money, nowTimeKey, num, toIso, toPaise, todayKey } from '@/lib/format';
+import { api } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
+import { brandLabel, fmtDate, money, num } from '@/lib/format';
 import type { InventoryBatch, InventoryBrandRow, InventorySummary } from '@/lib/types';
 
-function AdjustDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { tz, currency } = useAuth();
-  const brands = useBrands();
-  const invalidate = useInvalidateAll();
-  const [mode, setMode] = useState<'existing' | 'new'>('existing');
-  const [brandId, setBrandId] = useState('');
-  const [brandName, setBrandName] = useState('');
-  const [productName, setProductName] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [unitCost, setUnitCost] = useState('');
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [notes, setNotes] = useState('');
-  const [tried, setTried] = useState(false);
-  const list = (brands.data ?? []).filter((b) => b.isActive);
-
-  useEffect(() => {
-    if (!open) return;
-    setTried(false); setQuantity(''); setUnitCost(''); setNotes(''); setBrandName(''); setProductName('');
-    setDate(todayKey(tz)); setTime(nowTimeKey(tz));
-    setMode(list.length ? 'existing' : 'new');
-    setBrandId(list[0]?._id ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, tz]);
-
-  const qOk = /^\d+$/.test(quantity) && Number(quantity) >= 1 && Number(quantity) <= 100000;
-  const costPaise = unitCost === '' ? 0 : toPaise(unitCost);
-  const brandOk = mode === 'existing' ? Boolean(brandId) : brandName.trim().length > 0;
-
-  const save = useMutation({
-    mutationFn: () => api.post('/inventory/adjustment', {
-      ...(mode === 'existing' ? { brandId } : { brandName: brandName.trim(), productName: productName.trim() }),
-      quantity: Number(quantity), unitCost: costPaise ?? 0, date: toIso(date, time, tz), notes,
-    }),
-    onSuccess: async () => { toast.success('Stock adjusted'); await invalidate(); onOpenChange(false); },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Adjust inventory</DialogTitle>
-          <DialogDescription>Adds stock without counting it as an expense - for example opening stock, gifted or found cigarettes.</DialogDescription>
-        </DialogHeader>
-        <form className="grid grid-cols-2 gap-3" noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); if (qOk && brandOk && costPaise !== null) save.mutate(); }}>
-          <div className="col-span-2 flex items-end gap-2">
-            {mode === 'existing' ? (
-              <Field label="Brand" className="flex-1" error={tried && !brandOk ? 'Choose a brand' : undefined}>
-                <Select value={brandId} onChange={(e) => setBrandId(e.target.value)}>
-                  <option value="">Choose brand…</option>
-                  {list.map((b) => <option key={b._id} value={b._id}>{brandLabel(b)}</option>)}
-                </Select>
-              </Field>
-            ) : (
-              <div className="grid flex-1 grid-cols-2 gap-3">
-                <Field label="Brand name" error={tried && !brandOk ? 'Enter a brand name' : undefined}><Input value={brandName} onChange={(e) => setBrandName(e.target.value)} /></Field>
-                <Field label="Product"><Input value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="optional" /></Field>
-              </div>
-            )}
-            {list.length > 0 && <Button variant="ghost" size="sm" className="mb-1" onClick={() => setMode(mode === 'existing' ? 'new' : 'existing')}>{mode === 'existing' ? 'New brand' : 'Existing'}</Button>}
-          </div>
-          <Field label="Cigarettes to add" error={tried && !qOk ? 'Whole number, at least 1' : undefined}><Input inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></Field>
-          <Field label={`Cost per cigarette (${currency})`} hint="Optional - used only for valuing stock" error={costPaise === null ? 'Invalid amount' : undefined}>
-            <Input inputMode="decimal" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} placeholder="0" />
-          </Field>
-          <Field label="Date"><Input type="date" value={date} max={todayKey(tz)} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Time"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
-          <Field label="Notes" className="col-span-2"><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. found a pack / gift" /></Field>
-          <DialogFooter className="col-span-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={save.isPending}>Add stock</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function Inventory() {
-  const { tz, currency, readOnly } = useAuth();
+  const { tz, currency } = useAuth();
   const [onlyAvailable, setOnlyAvailable] = useState(true);
-  const [adjust, setAdjust] = useState(false);
   const summary = useQuery({ queryKey: ['inventory', 'summary'], queryFn: () => api.get<InventorySummary>('/inventory/summary') });
   const byBrand = useQuery({ queryKey: ['inventory', 'by-brand'], queryFn: () => api.get<InventoryBrandRow[]>('/inventory/by-brand') });
   const batches = useQuery({
@@ -105,8 +21,7 @@ export default function Inventory() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventory" description="Available stock = purchased − consumed, tracked per brand and per purchase batch (FIFO)."
-        actions={readOnly ? undefined : <Button variant="outline" onClick={() => setAdjust(true)}><PackagePlus className="h-4 w-4" /> Adjust inventory</Button>} />
+      <PageHeader title="Inventory" description="Available stock = purchased − consumed, tracked per brand and per purchase batch (FIFO)." />
 
       <QueryState query={summary} skeleton={<StatSkeletonGrid />}>
         {(s) => (
@@ -190,12 +105,11 @@ export default function Inventory() {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div className="space-y-2">
             <p><b className="text-foreground">Untracked consumption.</b> If you smoke more than your recorded stock, Quick Log asks before saving the extra as <i>untracked</i> (or you can allow this in Settings). Untracked cigarettes carry no cost.</p>
-            <p>Later, recording a purchase dated <i>before</i> those entries automatically absorbs them: they are re-matched to the new batch and costed properly. You can also use <b className="text-foreground">Adjust inventory</b> to add stock without an expense.</p>
+            <p>Later, recording a purchase dated <i>before</i> those entries automatically absorbs them: they are re-matched to the new batch and costed properly.</p>
           </div>
         </CardContent>
       </Card>
 
-      <AdjustDialog open={adjust} onOpenChange={setAdjust} />
     </div>
   );
 }
