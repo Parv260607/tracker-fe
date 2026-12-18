@@ -22,12 +22,14 @@ const NEW_BRAND = '__new__';
  * cigarette is taken from the stock you just added.
  */
 export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { tz, user, currency } = useAuth();
+  const { tz, user, currency, family } = useAuth();
   const invalidate = useInvalidateAll();
   const brands = useBrands();
   const stockQ = useQuery({ queryKey: ['inventory', 'by-brand'], queryFn: () => api.get<InventoryBrandRow[]>('/inventory/by-brand'), enabled: open });
 
   const [justBought, setJustBought] = useState(false);
+  const [together, setTogether] = useState(false);
+  const [partnerId, setPartnerId] = useState('');
   const [brandId, setBrandId] = useState('');
   const [newBrand, setNewBrand] = useState('');
   const [price, setPrice] = useState('');
@@ -44,6 +46,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
 
   const activeBrands = useMemo(() => (brands.data ?? []).filter((b) => b.isActive), [brands.data]);
   const noBrands = !brands.isLoading && activeBrands.length === 0;
+  const partners = useMemo(() => (family?.members ?? []).filter((m) => m.id !== user.id), [family, user.id]);
   const buying = justBought || noBrands; // with no brands the only way to log is to record a purchase first
   const creatingBrand = buying && (brandId === NEW_BRAND || noBrands);
 
@@ -53,6 +56,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
     setShortage(null);
     setUntracked(false);
     setJustBought(false);
+    setTogether(false);
     setNewBrand('');
     setPrice('');
     setDate(todayKey(tz));
@@ -72,8 +76,17 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
     setBrandId(def._id);
   }, [open, brandId, activeBrands, user.settings.defaultBrandId]);
 
+  // pick the partner (the only other family member is chosen automatically)
+  useEffect(() => {
+    if (!open) return;
+    setPartnerId((cur) => (partners.some((p) => p.id === cur) ? cur : partners[0]?.id ?? ''));
+  }, [open, partners]);
+  const partner = partners.find((p) => p.id === partnerId);
+  const withPartner = together && Boolean(partner);
+  const need = withPartner ? 2 : 1; // together: one for you, one handed to your partner
+
   const available = stockQ.data?.find((r) => r.brandId === brandId)?.available;
-  const overStock = !buying && user.settings.stockWarnings && available !== undefined && available < 1;
+  const overStock = !buying && user.settings.stockWarnings && available !== undefined && available < need;
 
   const save = useMutation({
     mutationFn: async (allowUntracked: boolean) => {
@@ -105,6 +118,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
           allowUntracked,
           justBought: buying,
           sourcePurchaseId,
+          ...(withPartner ? { together: true, partnerId } : {}),
         });
       } catch (e) {
         if (buying) {
@@ -116,7 +130,7 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
     },
     onSuccess: async (res) => {
       setShortage(null);
-      toast.success(buying ? 'Purchase saved and cigarette logged' : 'Logged 1 cigarette');
+      toast.success(res.partnerName ? `Logged together with ${res.partnerName}` : buying ? 'Purchase saved and cigarette logged' : 'Logged 1 cigarette');
       for (const a of res.alerts ?? []) (a.level === 'warning' ? toast.warning : toast.info)(a.message, { duration: 6000 });
       await invalidate();
       onOpenChange(false);
@@ -140,19 +154,42 @@ export function SmokingEntryDialog({ open, onOpenChange }: { open: boolean; onOp
   };
 
   const canSubmit = buyValid && (buying || Boolean(brandId));
-  const label = buying ? 'Save purchase & log it' : 'Log 1 cigarette';
+  const label = withPartner ? (buying ? 'Save purchase & log together' : `Log together with ${partner?.name.split(' ')[0]}`) : buying ? 'Save purchase & log it' : 'Log 1 cigarette';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent mobileFull aria-describedby={undefined} className="[&>:nth-child(2)]:mt-auto [&>:last-child]:mb-auto sm:[&>:nth-child(2)]:mt-0 sm:[&>:last-child]:mb-0">
         <DialogHeader className="flex-row items-center justify-between gap-3">
           <DialogTitle className="flex items-center gap-2"><Cigarette className="h-5 w-5 text-primary" />Quick log</DialogTitle>
-          <label className={cn('flex items-center gap-1.5 text-sm font-medium', noBrands ? 'cursor-default' : 'cursor-pointer')}>
-            <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={buying} disabled={noBrands}
-              onChange={(e) => { setJustBought(e.target.checked); setShortage(null); }} />
-            Just bought
-          </label>
+          <div className="flex items-center gap-4">
+            <label className={cn('flex items-center gap-1.5 text-sm font-medium', noBrands ? 'cursor-default' : 'cursor-pointer')}>
+              <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={buying} disabled={noBrands}
+                onChange={(e) => { setJustBought(e.target.checked); setShortage(null); }} />
+              Just bought
+            </label>
+            {partners.length > 0 && (
+              <label className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-violet-400">
+                <input type="checkbox" className="h-4 w-4 accent-violet-500" checked={together}
+                  onChange={(e) => { setTogether(e.target.checked); setShortage(null); }} />
+                Together
+              </label>
+            )}
+          </div>
         </DialogHeader>
+
+        {withPartner && (
+          <div className="space-y-2 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm animate-fade-in">
+            {partners.length > 1 && (
+              <Select value={partnerId} onChange={(e) => setPartnerId(e.target.value)} aria-label="Smoking with">
+                {partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            )}
+            <p className="text-xs text-muted-foreground">
+              You smoke 1 and hand 1 to <b className="text-foreground">{partner?.name}</b>. Both cigarettes come out of <b className="text-foreground">your</b> stock
+              {available !== undefined && !buying ? ` (${available} in stock)` : ''}; {partner?.name.split(' ')[0]} gets 1 added to theirs and a log for it.
+            </p>
+          </div>
+        )}
 
         {buying ? (
           <div className="space-y-3 animate-fade-in">

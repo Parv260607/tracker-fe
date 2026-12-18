@@ -79,6 +79,11 @@ export interface SmokingLog {
   notes: string;
   allowUntracked: boolean;
   justBought?: boolean;
+  /** logged together with a family member */
+  together?: boolean;
+  /** cigarettes taken from your stock and handed to the partner (not counted as smoked by you) */
+  sharedQuantity?: number;
+  togetherWithName?: string;
   untrackedQuantity: number;
   totalCost: number;
   batchAllocations: BatchAllocation[];
@@ -91,6 +96,7 @@ export interface Alert {
 export interface CreateSmokingResult {
   log: SmokingLog;
   alerts: Alert[];
+  partnerName?: string;
 }
 
 export interface Page<T> {
